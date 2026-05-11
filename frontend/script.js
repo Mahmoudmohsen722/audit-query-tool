@@ -270,6 +270,9 @@ function toggleSort(columnName) {
     const columnIndex = currentHeaders.indexOf(columnName);
     if (columnIndex === -1) return;
     
+    // Detect if this is a date/time column by column name
+    const isDateColumn = /DATE|TIME|TMSTMP|TIMESTAMP|CREATION|MODIFIED|_DT|_TM/.test(columnName.toUpperCase());
+    
     // Client-side sort of already-loaded data
     allData.sort((a, b) => {
         const aVal = a[columnIndex];
@@ -279,21 +282,33 @@ function toggleSort(columnName) {
         if (aVal === null || aVal === undefined) return sortDirection === 'ASC' ? 1 : -1;
         if (bVal === null || bVal === undefined) return sortDirection === 'ASC' ? -1 : 1;
         
-        // Try numeric comparison first
+        // Try date comparison for date/time columns
+        if (isDateColumn) {
+            const aDate = new Date(String(aVal).trim());
+            const bDate = new Date(String(bVal).trim());
+            
+            // If both are valid dates, compare them
+            if (!isNaN(aDate.getTime()) && !isNaN(bDate.getTime())) {
+                const result = aDate.getTime() - bDate.getTime();
+                return sortDirection === 'ASC' ? result : -result;
+            }
+        }
+        
+        // Try numeric comparison
         const aNum = parseFloat(aVal);
         const bNum = parseFloat(bVal);
         
         if (!isNaN(aNum) && !isNaN(bNum)) {
             // Numeric sort
             return sortDirection === 'ASC' ? aNum - bNum : bNum - aNum;
-        } else {
-            // String sort
-            const aStr = String(aVal).toLowerCase();
-            const bStr = String(bVal).toLowerCase();
-            return sortDirection === 'ASC' 
-                ? aStr.localeCompare(bStr)
-                : bStr.localeCompare(aStr);
         }
+        
+        // String sort (fallback)
+        const aStr = String(aVal).toLowerCase();
+        const bStr = String(bVal).toLowerCase();
+        return sortDirection === 'ASC' 
+            ? aStr.localeCompare(bStr)
+            : bStr.localeCompare(aStr);
     });
     
     // Re-display with new sort (instant, no network call)
