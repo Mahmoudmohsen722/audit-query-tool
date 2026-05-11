@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Query Tool</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- TITLE BAR -->
+    <div class="title-bar">
+        <h1>🔍 Audit Query Tool</h1>
+    </div>
+
+    <!-- MAIN CONTAINER -->
+    <div class="container">
+        <!-- INPUT SECTION -->
+        <div class="input-section">
+            <!-- CIC Query -->
+            <div class="query-row">
+                <label>Enter CIC:</label>
+                <input type="text" id="cicInput" placeholder="Enter Customer ID" />
+                <button class="btn-primary" onclick="queryByCIC()">Search by CIC</button>
+            </div>
+
+            <!-- Flow IDs Query -->
+            <div class="query-row">
+                <label>Enter Flow IDs (comma-separated):</label>
+                <input type="text" id="flowIdsInput" placeholder="Flow ID 1, Flow ID 2, ..." />
+                <button class="btn-primary" onclick="queryByFlowIds()">Search by Flow IDs</button>
+            </div>
+
+            <!-- Request ID Query -->
+            <div class="query-row">
+                <label>Enter Request ID (comma-separated):</label>
+                <input type="text" id="requestIdInput" placeholder="Request ID 1, Request ID 2, ..." />
+                <button class="btn-primary" onclick="queryByRequestId()">Search by Request ID</button>
+            </div>
+
+            <!-- Filters Row -->
+            <div class="filters-row">
+                <div class="filter-group">
+                    <label>Limit:</label>
+                    <input type="number" id="limitInput" value="100" min="1" max="10000" />
+                </div>
+
+                <div class="filter-group">
+                    <label><input type="checkbox" id="fromDateCheck" /> From Date:</label>
+                    <input type="date" id="fromDateInput" />
+                    <input type="time" id="fromTimeInput" value="00:00:00" />
+                </div>
+
+                <div class="filter-group">
+                    <label><input type="checkbox" id="toDateCheck" /> To Date:</label>
+                    <input type="date" id="toDateInput" />
+                    <input type="time" id="toTimeInput" value="23:59:59" />
+                </div>
+
+                <button class="btn-secondary" onclick="clearDates()">✕ Clear</button>
+            </div>
+
+            <!-- Tools Row -->
+            <div class="tools-row">
+                <button class="btn-success" onclick="exportToCSV()">📥 Export to CSV</button>
+                <button class="btn-info" onclick="clearResults()">🗑️ Clear Results</button>
+                <button class="btn-help" onclick="showHelp()">❓ Help</button>
+            </div>
+        </div>
+
+        <!-- SEARCH BAR -->
+        <div class="search-section">
+            <input type="text" id="searchInput" placeholder="🔍 Filter results..." />
+            <button class="btn-secondary" onclick="clearSearch()">✕ Clear</button>
+            <div class="legend">
+                <span class="legend-item">
+                    <span class="color-box success"></span> SUCCESS
+                </span>
+                <span class="legend-item">
+                    <span class="color-box error"></span> ERROR
+                </span>
+                <span class="legend-item">
+                    <span class="color-box warning"></span> WARNING
+                </span>
+            </div>
+        </div>
+
+        <!-- STATS -->
+        <div class="stats-bar">
+            <span id="statsText">Total: 0 | ✓ 0 | ✗ 0 | ⚠ 0</span>
+        </div>
+
+        <!-- TABLE -->
+        <div class="table-container">
+            <table id="resultsTable">
+                <thead id="tableHead"></thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+            <div id="noDataMessage" class="no-data">No data loaded</div>
+        </div>
+    </div>
+
+    <!-- LOADING INDICATOR -->
+    <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+        <div class="loading-window">
+            <h3>⏳ Executing Query...</h3>
+            <div class="progress-bar">
+                <div class="progress-fill"></div>
+            </div>
+            <p id="loadingStatus">Connecting to database...</p>
+        </div>
+    </div>
+
+    <!-- HELP MODAL -->
+    <div id="helpModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="close" onclick="closeHelp()">&times;</span>
+            <h2>📖 Help & Shortcuts</h2>
+            <h3>Query Types</h3>
+            <ul>
+                <li><strong>CIC Query:</strong> Search by Customer ID</li>
+                <li><strong>Flow IDs Query:</strong> Search by flow identifiers (comma-separated)</li>
+                <li><strong>Request ID Query:</strong> Search by request identifiers (comma-separated)</li>
+            </ul>
+            <h3>Features</h3>
+            <ul>
+                <li><strong>Date Filtering:</strong> Use checkboxes to filter by date range</li>
+                <li><strong>Result Limit:</strong> Control maximum rows returned (default: 100)</li>
+                <li><strong>Search:</strong> Filter results by any column value (case-insensitive)</li>
+                <li><strong>Export:</strong> Download results as CSV file</li>
+                <li><strong>Column Click:</strong> Click column headers to sort</li>
+            </ul>
+            <h3>Color Legend</h3>
+            <ul>
+                <li><span class="badge success">■</span> <strong>Green:</strong> Success (Status = I000000)</li>
+                <li><span class="badge error">■</span> <strong>Red:</strong> Error (Status = E999999)</li>
+                <li><span class="badge warning">■</span> <strong>Yellow:</strong> Warning (Status starts with E)</li>
+                <li><span class="badge normal">■</span> <strong>White:</strong> Other statuses</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- STATUS BAR -->
+    <div class="status-bar">
+        <span id="statusText">Status: Ready</span>
+        <span class="copyright">© 2026 Ejada Company | Mohamed Mohsen</span>
+        <span id="connectionStatus" class="connection-status">⚪ Disconnected</span>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
