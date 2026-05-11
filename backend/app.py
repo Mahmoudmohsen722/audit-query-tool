@@ -50,6 +50,14 @@ def get_row_tag(status_code):
     else:
         return 'normal'
 
+def build_order_by(sort_column, sort_order, valid_columns):
+    """Safely build ORDER BY clause with validation"""
+    if not sort_column or sort_column not in valid_columns:
+        return "ORDER BY A_PUT_TMSTMP DESC"  # Default sort
+    
+    order = "ASC" if sort_order and sort_order.upper() == "ASC" else "DESC"
+    return f"ORDER BY {sort_column} {order}"
+
 # ===== API ENDPOINTS =====
 
 @app.route('/api/query/cic', methods=['POST'])
@@ -61,6 +69,8 @@ def query_cic():
         limit = int(data.get('limit', 100))
         from_date = data.get('from_date')
         to_date = data.get('to_date')
+        sort_column = data.get('sort_column', 'A_PUT_TMSTMP')
+        sort_order = data.get('sort_order', 'DESC')
 
         if not cic:
             return jsonify({'error': 'CIC is required'}), 400
@@ -78,6 +88,13 @@ def query_cic():
         elif to_date:
             date_condition = f"AND A_PUT_TMSTMP < '{to_date}'"
 
+        # Valid columns for sorting
+        valid_columns = ['A_RQ_UID', 'A_SC_ID', 'A_FUN_ID', 'A_FLOW_ID', 'A_PUT_TMSTMP', 
+                        'A_TMSTMP_4', 'A_STATUS_CODE_TO_AUDIT', 'A_RJCTN_RSN', 'A_CIC']
+        
+        # Build safe ORDER BY clause
+        order_by = build_order_by(sort_column, sort_order, valid_columns)
+
         query = f"""
         SELECT A_RQ_UID, A_SC_ID, A_FUN_ID, A_FLOW_ID, A_PUT_TMSTMP, A_TMSTMP_4,
                (A_TMSTMP_4 - A_TMSTMP_1) AS Execution_Time,
@@ -87,7 +104,7 @@ def query_cic():
         FROM RGAUDIT.EAI_AUDIT
         WHERE A_CIC = LPAD('{cic}', 16, '0')
         {date_condition}
-        ORDER BY A_PUT_TMSTMP DESC
+        {order_by}
         FETCH FIRST {limit} ROWS ONLY
         """
 
@@ -137,6 +154,8 @@ def query_flow_ids():
         limit = int(data.get('limit', 100))
         from_date = data.get('from_date')
         to_date = data.get('to_date')
+        sort_column = data.get('sort_column', 'A_PUT_TMSTMP')
+        sort_order = data.get('sort_order', 'DESC')
 
         if not flow_ids_text:
             return jsonify({'error': 'Flow IDs are required'}), 400
@@ -158,6 +177,14 @@ def query_flow_ids():
         elif to_date:
             date_condition = f"AND A_PUT_TMSTMP < '{to_date}'"
 
+        # Valid columns for sorting
+        valid_columns = ['A_RQ_UID', 'A_SC_ID', 'A_FUN_ID', 'A_FLOW_ID', 'A_PUT_TMSTMP', 
+                        'A_TMSTMP_X', 'A_TMSTMP_4', 'A_STATUS_CODE_TO_AUDIT', 'A_RJCTN_RSN', 
+                        'A_CIC', 'A_BINDING_TYPE']
+        
+        # Build safe ORDER BY clause
+        order_by = build_order_by(sort_column, sort_order, valid_columns)
+
         query = f"""
         SELECT A_RQ_UID, A_SC_ID, A_FUN_ID, A_FLOW_ID, A_PUT_TMSTMP, A_TMSTMP_X, A_TMSTMP_4,
                (A_TMSTMP_4 - A_TMSTMP_1) AS Execution_Time,
@@ -166,7 +193,7 @@ def query_flow_ids():
         FROM RGAUDIT.EAI_AUDIT
         WHERE A_FLOW_ID IN ({flow_ids_sql})
         {date_condition}
-        ORDER BY A_PUT_TMSTMP DESC
+        {order_by}
         FETCH FIRST {limit} ROWS ONLY
         """
 
@@ -213,6 +240,8 @@ def query_request_id():
         limit = int(data.get('limit', 100))
         from_date = data.get('from_date')
         to_date = data.get('to_date')
+        sort_column = data.get('sort_column', 'MD_CREATION_TMSTMP')
+        sort_order = data.get('sort_order', 'DESC')
 
         if not req_id_text:
             return jsonify({'error': 'Request ID is required'}), 400
@@ -232,12 +261,21 @@ def query_request_id():
         elif to_date:
             date_condition = f"AND MD_CREATION_TMSTMP < '{to_date}'"
 
+        # Valid columns for sorting
+        valid_columns = ['MD_SRVR_ID', 'MD_TERMINAL_DESC', 'MD_CHNL_ID', 'MD_FLOW_ID', 
+                        'MD_FUN_ID', 'A_CIC', 'MD_MSG_TP', 'MD_CREATION_TMSTMP', 
+                        'MD_SVC_PRVDR_ID', 'MD_REQUEST_ID']
+        
+        # Build safe ORDER BY clause
+        order_by = build_order_by(sort_column, sort_order, valid_columns)
+
         query = f"""
         SELECT MD_SRVR_ID, MD_TERMINAL_DESC, MD_CHNL_ID, MD_FLOW_ID, MD_FUN_ID, A_CIC, MD_MSG_TP,
                MD_CREATION_TMSTMP, MD_MSG_DATA, MD_SVC_PRVDR_ID, MD_REQUEST_ID
         FROM RGAUDIT.EAI_DUMP LEFT JOIN RGAUDIT.EAI_AUDIT ON MD_MSG_ID = A_MSG_ID
         WHERE MD_REQUEST_ID IN ({req_id_sql})
         {date_condition}
+        {order_by}
         FETCH FIRST {limit} ROWS ONLY
         """
 

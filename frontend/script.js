@@ -8,8 +8,9 @@ let allData = [];
 let currentHeaders = [];
 let filteredData = [];
 let sortColumn = null;
-let sortDirection = 'asc';
+let sortDirection = 'DESC';
 let currentQueryType = null;
+let currentPayload = null;  // Store payload for re-sorting
 
 // ===== INITIALIZATION =====
 document.addEventListener('DOMContentLoaded', () => {
@@ -69,7 +70,9 @@ async function queryByCIC() {
         cic: cic,
         limit: document.getElementById('limitInput').value,
         from_date: getFromDateTime(),
-        to_date: getToDateTime()
+        to_date: getToDateTime(),
+        sort_column: sortColumn || 'A_PUT_TMSTMP',
+        sort_order: sortDirection
     };
     
     await executeQuery('/api/query/cic', payload, 'cic');
@@ -86,7 +89,9 @@ async function queryByFlowIds() {
         flow_ids: flowIds,
         limit: document.getElementById('limitInput').value,
         from_date: getFromDateTime(),
-        to_date: getToDateTime()
+        to_date: getToDateTime(),
+        sort_column: sortColumn || 'A_PUT_TMSTMP',
+        sort_order: sortDirection
     };
     
     await executeQuery('/api/query/flow_ids', payload, 'flow_ids');
@@ -103,7 +108,9 @@ async function queryByRequestId() {
         request_id: requestId,
         limit: document.getElementById('limitInput').value,
         from_date: getFromDateTime(),
-        to_date: getToDateTime()
+        to_date: getToDateTime(),
+        sort_column: sortColumn || 'MD_CREATION_TMSTMP',
+        sort_order: sortDirection
     };
     
     await executeQuery('/api/query/request_id', payload, 'request_id');
@@ -136,8 +143,7 @@ async function executeQuery(endpoint, payload, queryType) {
             allData = result.data;
             currentHeaders = result.headers;
             currentQueryType = queryType;
-            sortColumn = null;
-            sortDirection = 'asc';
+            currentPayload = {...payload};  // Store payload for re-sorting
             
             updateLoadingStatus(`Processing ${allData.length} rows...`);
             
@@ -172,12 +178,19 @@ function displayResults() {
     
     noDataMsg.style.display = 'none';
     
-    // Create header
-    tableHead.innerHTML = currentHeaders.map((header, idx) => `
-        <th onclick="sortTable(${idx})">${header} <span class="sort-indicator"></span></th>
-    `).join('');
+    // Create header with clickable columns
+    tableHead.innerHTML = currentHeaders.map((header, idx) => {
+        const isActive = sortColumn === header;
+        const indicator = isActive ? (sortDirection === 'ASC' ? ' ▲' : ' ▼') : '';
+        const activeClass = isActive ? 'sort-active' : '';
+        return `
+            <th class="sortable ${activeClass}" onclick="toggleSort('${header}')">
+                ${header}${indicator}
+            </th>
+        `;
+    }).join('');
     
-    // Apply filters
+    // Apply filters (no client-side sort, data already sorted by backend)
     filterResults();
 }
 
@@ -231,40 +244,35 @@ function filterResults() {
         );
     }
     
-    // Apply sorting
-    if (sortColumn !== null) {
-        filteredData.sort((a, b) => {
-            const aVal = (a[sortColumn] || '').toString().toLowerCase();
-            const bVal = (b[sortColumn] || '').toString().toLowerCase();
-            
-            // Try numeric sort
-            const aNum = parseFloat(aVal);
-            const bNum = parseFloat(bVal);
-            
-            let comparison;
-            if (!isNaN(aNum) && !isNaN(bNum)) {
-                comparison = aNum - bNum;
-            } else {
-                comparison = aVal.localeCompare(bVal);
-            }
-            
-            return sortDirection === 'asc' ? comparison : -comparison;
-        });
-    }
-    
+    // No client-side sorting - data already sorted by backend
     displayFilteredData(filteredData);
     updateResultCount();
 }
 
-function sortTable(columnIdx) {
-    if (sortColumn === columnIdx) {
-        sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+async function toggleSort(columnName) {
+    // Toggle sort direction if clicking same column
+    if (sortColumn === columnName) {
+        sortDirection = sortDirection === 'ASC' ? 'DESC' : 'ASC';
     } else {
-        sortColumn = columnIdx;
-        sortDirection = 'asc';
+        // New column - default to ASC
+        sortColumn = columnName;
+        sortDirection = 'ASC';
     }
     
-    filterResults();
+    // Re-execute query with new sort parameters
+    if (currentPayload && currentQueryType) {
+        const endpoint = currentQueryType === 'cic' ? '/api/query/cic' :
+                        currentQueryType === 'flow_ids' ? '/api/query/flow_ids' :
+                        '/api/query/request_id';
+        
+        const updatedPayload = {
+            ...currentPayload,
+            sort_column: sortColumn,
+            sort_order: sortDirection
+        };
+        
+        await executeQuery(endpoint, updatedPayload, currentQueryType);
+    }
 }
 
 // ===== EXPORT TO CSV =====
