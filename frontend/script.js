@@ -1,6 +1,6 @@
 // ===== CONFIGURATION =====
 // Change this to your backend API URL
-const API_BASE_URL = 'http://localhost:5000';  // For local development
+const API_BASE_URL = 'http://192.168.0.53:5000';  // For local development
 // const API_BASE_URL = 'https://your-deployed-backend.herokuapp.com';  // For production
 
 // ===== GLOBAL VARIABLES =====
