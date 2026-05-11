@@ -181,10 +181,17 @@ function displayResults() {
     // Create header with clickable columns
     tableHead.innerHTML = currentHeaders.map((header, idx) => {
         const isActive = sortColumn === header;
-        const indicator = isActive ? (sortDirection === 'ASC' ? ' ▲' : ' ▼') : '';
+        let indicator = '';
+        if (isActive) {
+            if (sortDirection === 'ASC') {
+                indicator = ' <span class="sort-indicator">▲</span>';
+            } else {
+                indicator = ' <span class="sort-indicator">▼</span>';
+            }
+        }
         const activeClass = isActive ? 'sort-active' : '';
         return `
-            <th class="sortable ${activeClass}" onclick="toggleSort('${header}')">
+            <th class="sortable ${activeClass}" onclick="toggleSort('${header}')" title="Click to sort">
                 ${header}${indicator}
             </th>
         `;
