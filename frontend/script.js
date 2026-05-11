@@ -256,7 +256,7 @@ function filterResults() {
     updateResultCount();
 }
 
-async function toggleSort(columnName) {
+function toggleSort(columnName) {
     // Toggle sort direction if clicking same column
     if (sortColumn === columnName) {
         sortDirection = sortDirection === 'ASC' ? 'DESC' : 'ASC';
@@ -266,20 +266,38 @@ async function toggleSort(columnName) {
         sortDirection = 'ASC';
     }
     
-    // Re-execute query with new sort parameters
-    if (currentPayload && currentQueryType) {
-        const endpoint = currentQueryType === 'cic' ? '/api/query/cic' :
-                        currentQueryType === 'flow_ids' ? '/api/query/flow_ids' :
-                        '/api/query/request_id';
+    // Find the column index
+    const columnIndex = currentHeaders.indexOf(columnName);
+    if (columnIndex === -1) return;
+    
+    // Client-side sort of already-loaded data
+    allData.sort((a, b) => {
+        const aVal = a[columnIndex];
+        const bVal = b[columnIndex];
         
-        const updatedPayload = {
-            ...currentPayload,
-            sort_column: sortColumn,
-            sort_order: sortDirection
-        };
+        // Handle null/undefined
+        if (aVal === null || aVal === undefined) return sortDirection === 'ASC' ? 1 : -1;
+        if (bVal === null || bVal === undefined) return sortDirection === 'ASC' ? -1 : 1;
         
-        await executeQuery(endpoint, updatedPayload, currentQueryType);
-    }
+        // Try numeric comparison first
+        const aNum = parseFloat(aVal);
+        const bNum = parseFloat(bVal);
+        
+        if (!isNaN(aNum) && !isNaN(bNum)) {
+            // Numeric sort
+            return sortDirection === 'ASC' ? aNum - bNum : bNum - aNum;
+        } else {
+            // String sort
+            const aStr = String(aVal).toLowerCase();
+            const bStr = String(bVal).toLowerCase();
+            return sortDirection === 'ASC' 
+                ? aStr.localeCompare(bStr)
+                : bStr.localeCompare(aStr);
+        }
+    });
+    
+    // Re-display with new sort (instant, no network call)
+    displayResults();
 }
 
 // ===== EXPORT TO CSV =====
